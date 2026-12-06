@@ -231,14 +231,14 @@
 
   <section class="wrap p-step" data-step="limit" hidden>
     <h2 class="display">How long will you watch?</h2>
-    <p class="muted">Pick it now, before you start.</p>
+    <p class="muted" id="limitNote">Pick it now, before you start.</p>
     <div class="chips" id="limitChips"></div>
     <div class="actions"><button class="btn primary" type="button" id="limitGo">Watch for 10 minutes</button></div>
   </section>
 
   <section class="wrap p-step" data-step="going" hidden>
     <h2 class="display" id="goingTitle">Enjoy your 10 minutes.</h2>
-    <p class="body-l">When you come back to Landscape, it'll ask how it went.</p>
+    <p class="body-l" id="goingBody">When you come back to Landscape, it'll ask how it went.</p>
     <div class="actions"><button class="btn primary" type="button" data-close>Close</button></div>
   </section>
 
@@ -334,7 +334,7 @@
 
     <div class="set">
       <h3>Your data</h3>
-      <p class="muted">Everything stays on this phone. There's no account, and nothing is sent anywhere.</p>
+      <p class="muted">Your sessions and settings stay on this phone. There's no account and no tracking. A time's-up reminder sends only your phone's push address and the time to ring, and both are deleted once it rings.</p>
       <div class="stack-btns">
         <button class="btn ghost" type="button" id="exportBtn">Download a backup</button>
         <button class="btn ghost" type="button" id="importBtn">Restore a backup</button>

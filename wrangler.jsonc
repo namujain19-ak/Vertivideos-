@@ -1,8 +1,25 @@
 {
-  // Landscape is a static site: Cloudflare serves the files in ./public.
+  // Landscape: the static app in ./public, plus a small Worker (src/index.js)
+  // that sends a notification when a "watch on purpose" limit ends.
   "name": "landscape",
+  "main": "src/index.js",
   "compatibility_date": "2026-12-01",
   "assets": {
-    "directory": "./public"
-  }
+    "directory": "./public",
+    "binding": "ASSETS"
+  },
+  "durable_objects": {
+    "bindings": [
+      { "name": "NUDGE", "class_name": "Nudge" },
+      { "name": "KEYS", "class_name": "KeyStore" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Nudge", "KeyStore"] }
+  ],
+  "vars": {
+    // Push services may use this address to contact the app's owner.
+    "VAPID_SUBJECT": "mailto:namu.jain19@gmail.com"
+  },
+  "observability": { "enabled": true }
 }

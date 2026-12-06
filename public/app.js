@@ -2,7 +2,7 @@
    Everything is stored on the device (localStorage). No accounts, no network calls. */
 'use strict';
 {
-const VERSION = '1.0.1';
+const VERSION = '1.1.0';
 const KEY = 'landscape.v1';
 const MIN = 60000;
 const CAP = 4 * 60 * MIN;            // never credit more than 4 hours to one unseen stretch
@@ -960,6 +960,69 @@ function renderIdea() {
 function renderLimit() {
   $('#limitChips').innerHTML = [5, 10, 15, 20].map(m => `<button class="chip" type="button" data-limit="${m}" aria-pressed="${m === P.limit}">${m} min</button>`).join('');
   $('#limitGo').textContent = `Watch for ${P.limit} minutes`;
+  $('#limitNote').textContent = canNudge() && Notification.permission !== 'denied'
+    ? "Pick it now, before you start. Landscape will send a notification when it's up."
+    : 'Pick it now, before you start.';
+}
+
+/* ---------- time's-up notifications ----------
+   The app subscribes to Web Push and asks the Landscape Worker (src/index.js) to ring this phone when
+   the limit ends. Only the push address and the time are sent; the service worker writes the text. */
+const NUDGE_TEXT = {
+  pending: 'Setting your reminder…',
+  ok: "You'll get a notification when they're up. Afterwards, come back here and Landscape will ask how it went.",
+  denied: "Notifications are off, so there's no reminder this time. When you come back, Landscape will ask how it went.",
+  error: "Couldn't set a reminder just now. When you come back, Landscape will ask how it went.",
+  unsupported: "When you come back to Landscape, it'll ask how it went.",
+};
+const NOTE_KEY = 'ls-watch-note';
+const canNudge = () => !embedded && window.isSecureContext && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+function b64uToBytes(s) {
+  const t = s.replace(/-/g, '+').replace(/_/g, '/');
+  const bin = atob(t + '='.repeat((4 - (t.length % 4)) % 4));
+  return Uint8Array.from(bin, c => c.charCodeAt(0));
+}
+function sameKey(sub, key) {
+  const k = sub.options && sub.options.applicationServerKey;
+  if (!k) return true;
+  const a = new Uint8Array(k);
+  return a.length === key.length && a.every((v, i) => v === key[i]);
+}
+async function scheduleNudge(limitMin, id) {
+  if (!canNudge()) return 'unsupported';
+  let perm = Notification.permission;
+  if (perm === 'default') { try { perm = await Notification.requestPermission(); } catch (e) { perm = 'denied'; } }
+  if (perm !== 'granted') return 'denied';
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    const res = await fetch('api/vapid', { cache: 'no-store' });
+    if (!res.ok) throw new Error('key');
+    const key = b64uToBytes((await res.json()).key);
+    let sub = await reg.pushManager.getSubscription();
+    if (sub && !sameKey(sub, key)) { await sub.unsubscribe(); sub = null; }
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+    try {
+      const c = await caches.open('ls-state');
+      await c.put(new URL(NOTE_KEY, location.href), new Response(JSON.stringify({ limitMin, id }), { headers: { 'content-type': 'application/json' } }));
+    } catch (e) { /* the notification falls back to generic text */ }
+    const r = await fetch('api/remind', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ id, at: Date.now() + limitMin * MIN, endpoint: sub.endpoint }),
+    });
+    return r.ok ? 'ok' : 'error';
+  } catch (e) { return 'error'; }
+}
+async function cancelNudge(id) {
+  if (!canNudge()) return;
+  try {
+    const reg = await navigator.serviceWorker.getRegistration();
+    const sub = reg && (await reg.pushManager.getSubscription());
+    if (!sub) return;
+    await fetch('api/cancel', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, keepalive: true,
+      body: JSON.stringify({ id, endpoint: sub.endpoint }),
+    });
+  } catch (e) { /* the reminder may already have rung */ }
 }
 function logPause(outcome, extra) {
   const p = Object.assign({ id: uid(), at: Date.now(), around: P.around, need: P.need, outcome }, extra || {});
@@ -979,7 +1042,14 @@ function onPauseClick(e) {
     db.watch = { id, limitMin: P.limit, chosenAt: Date.now(), leftAt: 0 };
     save();
     $('#goingTitle').textContent = `Enjoy your ${P.limit} minutes.`;
+    $('#goingBody').textContent = canNudge() ? NUDGE_TEXT.pending : NUDGE_TEXT.unsupported;
     goP('going');
+    if (canNudge()) {
+      scheduleNudge(P.limit, id).then(result => {
+        $('#goingBody').textContent = NUDGE_TEXT[result] || NUDGE_TEXT.error;
+        if (result === 'ok' && db.watch && db.watch.id === id) { db.watch.nudge = true; save(); }
+      });
+    }
     return;
   }
   const pa = b.dataset.pa;
@@ -1002,6 +1072,7 @@ function checkWatch() {
   const away = now - w.leftAt;
   if (away < 20000) { w.leftAt = 0; save(); return; }
   if (isShown('#pause')) closePause();
+  if (w.nudge) cancelNudge(w.id);      // back before the limit: no need to ring any more
   const m = mins(away);
   ask(`<h2 class="title">Welcome back.</h2><p class="muted">You planned ${w.limitMin} minutes and were away for about ${m < 1 ? 'a minute' : esc(dur(away))}.</p><p class="ask-q">How was it?</p>`
     + '<div class="col"><button class="btn ghost" type="button" data-a="3">Worth it</button><button class="btn ghost" type="button" data-a="2">It was fine</button><button class="btn ghost" type="button" data-a="1">Wish I\'d stopped sooner</button></div>', v => {

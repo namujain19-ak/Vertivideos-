@@ -9,11 +9,11 @@ Vertical video is portrait-shaped and made for one person. Landscape helps you p
 - **Phone-down time.** Pick who you're with (partner, kids, friends, family, colleagues or just you) and, if you like, a goal. Then turn your phone face-down. The timer starts when the screen touches the table.
 - **Catches the reach.** If you pick the phone up, Landscape asks whether it's for something or just the reach, and offers a question to ask the person you're with. If you put it back, that counts as a reach caught. "I need it for 2 minutes" gives you a short, honest timer.
 - **Honest check-ins.** If you leave the app while holding the phone, it asks on your return whether a feed pulled you in. Your answer is logged without judgment. If the screen locked while the phone was face-down, that time still counts.
-- **The pause.** When you feel the pull, open Landscape first: three breaths with a rising and setting sun, then who's around and what you want from the feed. It suggests something better, or lets you watch on purpose with a limit and asks how it went when you come back.
+- **The pause.** When you feel the pull, open Landscape first: three breaths with a rising and setting sun, then who's around and what you want from the feed. It suggests something better, or lets you watch on purpose with a limit. When the limit ends, your phone gets a notification, even inside another app, and Landscape asks how it went when you come back.
 - **Your week, in landscape.** The front ridge of the hills is your last 7 days of phone-down time. The Journey tab has the chart, a streak, who you were present with, how often you kept your watch limits, and recent sessions.
 - **Learn.** Why vertical feeds are hard to put down, four studies on phones and relationships (with links), and small rules that help.
 - **Follows the sun.** The sky changes with the real time of day: dawn rose, day blue, dusk apricot, night blue with stars and a moon. The app switches to dark at night.
-- **Private by design.** No account, no server, no tracking. Everything is saved on the phone (localStorage). You can download a backup and restore it in Settings.
+- **Private by design.** No account, no tracking. Sessions and settings are saved on the phone (localStorage), and you can download a backup and restore it in Settings. A time's-up reminder sends only the phone's push address and the time to ring to the app's own Worker, and both are deleted once it rings.
 
 ## Try it on your phone
 
@@ -38,10 +38,11 @@ A PWA has to be served over **HTTPS** to install and to read the motion sensor. 
 ## Run it locally
 
 ```bash
-cd public
-python3 -m http.server 8000
-# open http://localhost:8000
+npx wrangler dev --var PUSH_DEV:1
+# open http://localhost:8787 (the site and the reminder API)
 ```
+
+For the static site alone, `cd public && python3 -m http.server 8000` also works; reminders then show "Couldn't set a reminder just now".
 
 On a desktop there is no motion sensor, so sessions fall back to tap-to-start. Add `?demo=1` to the URL to load a sample week (it's marked as a sample and can be cleared from the Journey tab).
 
@@ -57,7 +58,8 @@ If motion isn't available (a desktop, motion access denied, or the in-chat previ
 
 | File | What it is |
 |---|---|
-| `wrangler.jsonc` | Cloudflare config: serve the static files in `public/` |
+| `wrangler.jsonc` | Cloudflare config: static files in `public/`, the Worker, its two Durable Objects and the contact address for push services |
+| `src/index.js` | The Worker: time's-up reminders (`/api/vapid`, `/api/remind`, `/api/cancel`) |
 | `public/index.html` | All the screens: Here, Journey, Learn, the session, the pause, first run, settings |
 | `public/styles.css` | Design tokens (sky colors for each time of day, type scale) and all styles |
 | `public/app.js` | Storage, the landscape drawing, the session state machine, the pause, stats |
@@ -65,6 +67,16 @@ If motion isn't available (a desktop, motion access denied, or the in-chat previ
 | `public/manifest.webmanifest` | Name, icons, colors and home-screen shortcuts ("Feeling the pull", "Phone-down time") |
 | `public/fonts/jost-latin.woff2` | Jost (SIL Open Font License), self-hosted so it works offline |
 | `public/icons/` | App icons: regular, maskable for Android, Apple touch icon and SVG favicon |
+
+## Time's-up notifications
+
+When you choose to watch on purpose, the app asks for notification permission (the first time), subscribes to Web Push and sends `{ id, at, endpoint }` to `/api/remind`.
+
+- **One Durable Object per phone** (`Nudge`, named by a hash of the push address) holds at most one reminder and one alarm. A new reminder replaces the old one; coming back to the app early cancels it.
+- **Push keys make themselves.** The `KeyStore` Durable Object generates a VAPID key pair the first time it's needed and keeps it. There are no secrets to set.
+- **No content leaves Cloudflare.** The push carries no payload. The service worker writes "Your 10 minutes are up" from a note the app saved on the phone.
+- **Contact address.** Push services may use the `VAPID_SUBJECT` email in `wrangler.jsonc` to reach the app's owner.
+- **Local testing.** `npx wrangler dev --var PUSH_DEV:1` runs the site and the API together, and lets reminders target a push address on localhost (never allowed in production).
 
 ## Customizing
 
@@ -76,7 +88,7 @@ If motion isn't available (a desktop, motion access denied, or the in-chat previ
 ## Limits of a web app
 
 - It can't see or block other apps, and it can't read Screen Time or Digital Wellbeing. It works by friction, self-awareness and honest logging, not enforcement.
-- It can't notify you while the phone is locked, since that needs a push server. Goals chime when you next look.
+- Only watch limits send a push notification. Phone-down goals chime when you next look at the app.
 - Vibration works on Android but not on iPhone.
 - Data lives on one device. Use Settings, then Download a backup, before switching phones.
 
