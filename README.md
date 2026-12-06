@@ -1,0 +1,89 @@
+# Landscape
+
+A progressive web app (PWA) for **vertiphubbing**: snubbing the people around you for a vertical video feed (Reels, TikTok, Shorts).
+
+Vertical video is portrait-shaped and made for one person. Landscape helps you put it down when someone is with you, and it draws your phone-down time as a landscape that grows.
+
+## What it does
+
+- **Phone-down time.** Pick who you're with (partner, kids, friends, family, colleagues or just you) and, if you like, a goal. Then turn your phone face-down. The timer starts when the screen touches the table.
+- **Catches the reach.** If you pick the phone up, Landscape asks whether it's for something or just the reach, and offers a question to ask the person you're with. If you put it back, that counts as a reach caught. "I need it for 2 minutes" gives you a short, honest timer.
+- **Honest check-ins.** If you leave the app while holding the phone, it asks on your return whether a feed pulled you in. Your answer is logged without judgment. If the screen locked while the phone was face-down, that time still counts.
+- **The pause.** When you feel the pull, open Landscape first: three breaths with a rising and setting sun, then who's around and what you want from the feed. It suggests something better, or lets you watch on purpose with a limit and asks how it went when you come back.
+- **Your week, in landscape.** The front ridge of the hills is your last 7 days of phone-down time. The Journey tab has the chart, a streak, who you were present with, how often you kept your watch limits, and recent sessions.
+- **Learn.** Why vertical feeds are hard to put down, four studies on phones and relationships (with links), and small rules that help.
+- **Follows the sun.** The sky changes with the real time of day: dawn rose, day blue, dusk apricot, night blue with stars and a moon. The app switches to dark at night.
+- **Private by design.** No account, no server, no tracking. Everything is saved on the phone (localStorage). You can download a backup and restore it in Settings.
+
+## Try it on your phone
+
+A PWA has to be served over **HTTPS** to install and to read the motion sensor. Any static host works. Upload the whole folder (or the zip) as it is: there is no build step.
+
+**Cloudflare Drop (quickest, no account to start):** open cloudflare.com/drop and drop the zip or the `landscape` folder. You get a live preview URL that lasts one hour. Claim it with a free Cloudflare account to keep it.
+
+**Netlify Drop:** open app.netlify.com/drop and drop the folder or the zip. Without signing in, the site is temporary and password-protected until you claim it by signing up.
+
+**Cloudflare dashboard:** Workers & Pages, then Create application, then Get started, then Drag and drop your files.
+
+**GitHub Pages:** put the files in a repository, then Settings, then Pages, then deploy from the main branch. Relative paths mean it also works under `/your-repo/`.
+
+**Install it:**
+- **iPhone (Safari):** tap Share, then **Add to Home Screen**. The first time you start phone-down time, iOS asks for motion access. Tap Allow.
+- **Android (Chrome):** use the Install button in the app, or the browser menu, then **Install app**.
+
+**Tip:** move your short-video apps off the home screen and put Landscape where they used to be. In Settings you can make it open straight to the pause.
+
+## Run it locally
+
+```bash
+cd landscape
+python3 -m http.server 8000
+# open http://localhost:8000
+```
+
+On a desktop there is no motion sensor, so sessions fall back to tap-to-start. Add `?demo=1` to the URL to load a sample week (it's marked as a sample and can be cleared from the Journey tab).
+
+## How flip detection works
+
+The app listens to `deviceorientation` and works out which way the screen faces from `cos(beta) × cos(gamma)`: +1 is face-up, −1 is face-down. It needs a reading to hold steady for 0.6 seconds (down) or 1 second (up), so small nudges don't count.
+
+Leaving the app looks the same to a web page as locking the screen, so Landscape uses the last known orientation. Hidden while face-down means the screen locked, and the time counts. Hidden while face-up means you might have gone to a feed, and it asks when you're back.
+
+If motion isn't available (a desktop, motion access denied, or the in-chat preview), sessions work by tapping: Start, then "I'm reaching for it". When you come back after the app was closed, it asks whether your phone was down the whole time.
+
+## Files
+
+| File | What it is |
+|---|---|
+| `index.html` | All the screens: Here, Journey, Learn, the session, the pause, first run, settings |
+| `styles.css` | Design tokens (sky colors for each time of day, type scale) and all styles |
+| `app.js` | Storage, the landscape drawing, the session state machine, the pause, stats |
+| `sw.js` | Service worker: caches the app so it works offline |
+| `manifest.webmanifest` | Name, icons, colors and home-screen shortcuts ("Feeling the pull", "Phone-down time") |
+| `fonts/jost-latin.woff2` | Jost (SIL Open Font License), self-hosted so it works offline |
+| `icons/` | App icons: regular, maskable for Android, Apple touch icon and SVG favicon |
+
+## Customizing
+
+- **Name and colors.** Rename "Landscape" in `index.html`, `manifest.webmanifest` and `app.js`. Sky and hill colors for each time of day are the `[data-phase=…]` blocks at the top of `styles.css`.
+- **Conversation prompts.** Edit `PROMPTS` in `app.js`. There are eight per person type.
+- **Times of day.** `phaseAt()` in `app.js` (and the copy in the small script in `index.html`'s head) set when dawn, day, dusk and night begin.
+- **After any change,** bump `VERSION` in `sw.js` (and `VERSION` in `app.js`). Installed copies then show "A new version of Landscape is ready" with an Update button.
+
+## Limits of a web app
+
+- It can't see or block other apps, and it can't read Screen Time or Digital Wellbeing. It works by friction, self-awareness and honest logging, not enforcement.
+- It can't notify you while the phone is locked, since that needs a push server. Goals chime when you next look.
+- Vibration works on Android but not on iPhone.
+- Data lives on one device. Use Settings, then Download a backup, before switching phones.
+
+## Contact
+
+Questions, ideas or bugs: namu.jain19@gmail.com
+
+## Sources used in Learn
+
+- Przybylski, A. K. and Weinstein, N. (2013). Can you connect with me now? *Journal of Social and Personal Relationships*, 30(3). https://doi.org/10.1177/0265407512453827
+- Dwyer, R. J., Kushlev, K. and Dunn, E. W. (2018). Smartphone use undermines enjoyment of face-to-face social interactions. *Journal of Experimental Social Psychology*, 78. https://doi.org/10.1016/j.jesp.2017.10.007
+- Roberts, J. A. and David, M. E. (2016). My life has become a major distraction from my cell phone. *Computers in Human Behavior*, 54. https://doi.org/10.1016/j.chb.2015.07.058
+- Radesky, J. S. et al. (2014). Patterns of mobile device use by caregivers and children during meals in fast food restaurants. *Pediatrics*, 133(4). https://doi.org/10.1542/peds.2013-3703

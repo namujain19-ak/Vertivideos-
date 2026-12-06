@@ -1,0 +1,22 @@
+{
+  "name": "Landscape",
+  "short_name": "Landscape",
+  "description": "Put the vertical video feed down when you're with people. Phone-down time, a pause before you scroll, and your week drawn as a landscape.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f6a36b",
+  "theme_color": "#f6a36b",
+  "categories": ["health", "lifestyle", "productivity"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Feeling the pull", "short_name": "Pause", "description": "Breathe for 30 seconds before you open a feed", "url": "./?action=pause", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Phone-down time", "short_name": "Phone-down", "description": "Start a phone-down session", "url": "./?action=session", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

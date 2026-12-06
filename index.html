@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en" data-phase="day" data-ui="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Landscape</title>
+<meta name="description" content="Put the vertical video feed down when you're with people. Phone-down time, a pause before you scroll, and your week drawn as a landscape.">
+<meta name="theme-color" content="#8fc7e8">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Landscape">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preload" href="fonts/jost-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css">
+<script>
+/* Set the sky before first paint so the page never flashes the wrong time of day. */
+(function () {
+  try {
+    var d = new Date(), h = d.getHours() + d.getMinutes() / 60;
+    var p = h >= 5 && h < 8.5 ? 'dawn' : h >= 8.5 && h < 17 ? 'day' : h >= 17 && h < 20 ? 'dusk' : 'night';
+    var look = 'sun';
+    try { look = JSON.parse(localStorage.getItem('landscape.v1')).settings.look || 'sun'; } catch (e) {}
+    var r = document.documentElement;
+    r.dataset.phase = p;
+    r.dataset.ui = look === 'light' ? 'light' : look === 'dark' ? 'dark' : (p === 'night' ? 'dark' : 'light');
+  } catch (e) {}
+})();
+</script>
+</head>
+<body>
+
+<main class="app">
+
+  <!-- Here (home) -->
+  <section class="view" id="view-home" data-view="home">
+    <header class="hero">
+      <svg class="scape" id="homeScape" aria-hidden="true"></svg>
+      <div class="wrap hero-top">
+        <div>
+          <h1 class="greet" id="greet">Hello</h1>
+          <p class="weekline" id="weekline">Every phone-down minute grows this landscape.</p>
+        </div>
+        <button class="icon-btn" id="openSettings" type="button" aria-label="Settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="sheet">
+      <div class="wrap">
+        <div class="note" id="previewNote" hidden>
+          <p>This is a preview. Flip detection, installing and offline use start working once Landscape is on its own website.</p>
+          <button class="link" type="button" id="sampleBtn">Show a sample week</button>
+        </div>
+
+        <h2 class="title">Who are you with?</h2>
+        <div class="chips" id="whoChips" role="group" aria-label="Who you're with"></div>
+
+        <h3 class="label">For how long</h3>
+        <div class="chips" id="goalChips" role="group" aria-label="How long"></div>
+
+        <button class="btn primary start" id="startBtn" type="button">Start phone-down time</button>
+        <p class="hint">Then turn your phone face-down. If you pick it up, Landscape will notice.</p>
+
+        <button class="pull" id="pullBtn" type="button">
+          <span class="pull-sun" aria-hidden="true"></span>
+          <span><strong>Feeling the pull?</strong><small>Breathe for 30 seconds, then decide.</small></span>
+        </button>
+
+        <section class="prompt" aria-live="polite">
+          <h3 class="label" id="promptFor">Something to ask your partner</h3>
+          <p class="prompt-q" id="promptText"></p>
+          <button class="link" type="button" id="promptNext">Another one</button>
+        </section>
+
+        <section class="install" id="installCard" hidden>
+          <h3 class="title small">Keep it one tap away</h3>
+          <p class="muted" id="installText"></p>
+          <div class="row">
+            <button class="btn primary" type="button" id="installBtn" hidden>Install</button>
+            <button class="btn ghost" type="button" id="installLater">Not now</button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <!-- Journey -->
+  <section class="view" id="view-journey" data-view="journey" hidden>
+    <header class="poster">
+      <div class="wrap poster-head">
+        <h1 class="display">Your week</h1>
+        <p class="sub" id="jTotal"></p>
+      </div>
+      <div class="fig" id="weekFig"><svg id="weekSvg" role="img" aria-label="Phone-down time over the last 7 days"></svg></div>
+      <div class="days" id="dayBtns" role="group" aria-label="Choose a day"></div>
+    </header>
+    <div class="sheet">
+      <div class="wrap">
+        <p class="sample-note" id="sampleNote" hidden>Showing a sample week. <button class="link" type="button" id="clearSample">Clear it</button></p>
+        <p class="readout" id="dayReadout"></p>
+        <div class="figures" id="figures"></div>
+        <section id="whoSection">
+          <h2 class="title">Who you were with</h2>
+          <div class="bars" id="whoBars"></div>
+        </section>
+        <section id="watchSection" hidden>
+          <h2 class="title">Watching on purpose</h2>
+          <p class="muted" id="watchText"></p>
+        </section>
+        <section>
+          <h2 class="title">Recent sessions</h2>
+          <ol class="log" id="log"></ol>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <!-- Learn -->
+  <section class="view" id="view-learn" data-view="learn" hidden>
+    <header class="poster short">
+      <svg class="scape" id="learnScape" aria-hidden="true"></svg>
+      <div class="wrap poster-head"><h1 class="display">Why the feed is hard to put down</h1></div>
+    </header>
+    <div class="sheet">
+      <div class="wrap read">
+        <p class="lede">Vertiphubbing is snubbing the people around you for a vertical video feed. It's phubbing (phone snubbing) in its most absorbing form: full-screen, endless, and made for one person.</p>
+
+        <h2 class="title">How a vertical feed holds you</h2>
+        <dl class="points">
+          <div><dt>There's no last page.</dt><dd>A feed never ends, so stopping is always your decision, made against a steady stream of reasons to stay.</dd></div>
+          <div><dt>The next swipe might be the good one.</dt><dd>Rewards that arrive unpredictably are some of the hardest to walk away from. Every swipe is a small bet.</dd></div>
+          <div><dt>It fills your whole view.</dt><dd>Vertical video takes the entire screen and is made for one viewer. The people next to you can't share it, and you can't half-watch it.</dd></div>
+          <div><dt>Short clips hide long sessions.</dt><dd>Thirty seconds never feels like much. Forty of them is twenty minutes.</dd></div>
+        </dl>
+
+        <h2 class="title">What studies have found</h2>
+        <article class="finding">
+          <h3>A phone in view can dull a conversation</h3>
+          <p>Pairs of strangers who talked for ten minutes with a phone resting nearby felt less close than pairs with a notebook there instead. The gap was clearest when the topic was meaningful.</p>
+          <a class="src" href="https://doi.org/10.1177/0265407512453827" target="_blank" rel="noopener">Przybylski and Weinstein, 2013</a>
+        </article>
+        <article class="finding">
+          <h3>Phones on the table make meals less enjoyable</h3>
+          <p>About 300 people ate out with friends or family. Those asked to keep their phones on the table felt more distracted and enjoyed the meal a little less than those who put them away.</p>
+          <a class="src" href="https://doi.org/10.1016/j.jesp.2017.10.007" target="_blank" rel="noopener">Dwyer, Kushlev and Dunn, 2018</a>
+        </article>
+        <article class="finding">
+          <h3>Partners notice</h3>
+          <p>In surveys of 453 US adults, being phubbed by a partner went along with more conflict over phones and lower satisfaction with the relationship.</p>
+          <a class="src" href="https://doi.org/10.1016/j.chb.2015.07.058" target="_blank" rel="noopener">Roberts and David, 2016</a>
+        </article>
+        <article class="finding">
+          <h3>Kids notice too</h3>
+          <p>Researchers watched 55 caregivers eating with young children at fast-food restaurants. Most used a device during the meal, and the most absorbed often answered children without looking up, sometimes harshly.</p>
+          <a class="src" href="https://doi.org/10.1542/peds.2013-3703" target="_blank" rel="noopener">Radesky and colleagues, 2014</a>
+        </article>
+
+        <h2 class="title">Small rules that help</h2>
+        <ul class="rules">
+          <li><strong>Put this app where the feed was.</strong>Move your video apps off the home screen and put Landscape in their spot. Your thumb will find it when the urge hits.</li>
+          <li><strong>Stack the phones at meals.</strong>Everyone's phone goes face-down in the middle of the table. First to reach for theirs clears the plates.</li>
+          <li><strong>Charge it outside the bedroom.</strong>Scrolling in bed is easy to start and hard to stop. A cheap alarm clock does the one job you need.</li>
+          <li><strong>Try grayscale after dark.</strong>Most phones can switch the screen to black and white in their accessibility settings. Many people find feeds far less gripping without color.</li>
+          <li><strong>Watch together, not alone.</strong>If you want to watch, put it on a bigger screen and sit side by side. Then it's something you share.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<nav class="tabs" aria-label="Main">
+  <button class="tab" type="button" data-tab="home" aria-current="page">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M2.5 17.5h19"/><path d="M6.5 17.5a5.5 5.5 0 0 1 11 0"/><path d="M12 5v2M4.6 9.1l1.4 1.4M19.4 9.1 18 10.5"/></svg>
+    <span>Here</span>
+  </button>
+  <button class="tab" type="button" id="tabPause">
+    <span class="tab-sun" aria-hidden="true"></span>
+    <span>Pause</span>
+  </button>
+  <button class="tab" type="button" data-tab="journey">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M2.5 19.5 8.5 10l4 6 3-4 6 7.5z"/><circle cx="17" cy="6" r="2"/></svg>
+    <span>Journey</span>
+  </button>
+  <button class="tab" type="button" data-tab="learn">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 5.5h5.5A3.5 3.5 0 0 1 12 9v10.5a2.5 2.5 0 0 0-2.5-2.5H3z"/><path d="M21 5.5h-5.5A3.5 3.5 0 0 0 12 9v10.5a2.5 2.5 0 0 1 2.5-2.5H21z"/></svg>
+    <span>Learn</span>
+  </button>
+</nav>
+
+<!-- Phone-down session -->
+<div class="overlay session" id="session" data-phase="night" role="dialog" aria-modal="true" aria-label="Phone-down session" hidden>
+  <svg class="scape" id="sessionSky" aria-hidden="true"></svg>
+  <div class="s-top">
+    <span id="sWith">With your partner</span>
+    <button class="link light" type="button" id="sEnd">End</button>
+  </div>
+  <div class="s-stage" id="sStage"></div>
+</div>
+
+<!-- Pause ritual -->
+<div class="overlay pause" id="pause" role="dialog" aria-modal="true" aria-label="Pause before you scroll" hidden>
+  <div class="wrap p-top"><button class="link" type="button" id="pClose">Close</button></div>
+
+  <section class="wrap p-step" data-step="breathe">
+    <div class="breath-scene"><svg class="scape" id="breathScape" aria-hidden="true"></svg></div>
+    <p class="breath-label" id="breathLabel" aria-live="polite">Breathe in</p>
+    <p class="breath-count"><span id="breathCount">4</span></p>
+    <p class="muted center" id="breathOf">Breath 1 of 3</p>
+    <button class="link center" type="button" id="breathSkip" hidden>Skip to the question</button>
+  </section>
+
+  <section class="wrap p-step" data-step="who" hidden>
+    <h2 class="display">Who's around you right now?</h2>
+    <div class="chips" id="aroundChips"></div>
+  </section>
+
+  <section class="wrap p-step" data-step="need" hidden>
+    <h2 class="display">What are you hoping the feed will give you?</h2>
+    <div class="choices" id="needChoices"></div>
+  </section>
+
+  <section class="wrap p-step" data-step="idea" hidden>
+    <h2 class="display" id="ideaTitle"></h2>
+    <p class="body-l" id="ideaBody"></p>
+    <div class="actions" id="ideaActions"></div>
+  </section>
+
+  <section class="wrap p-step" data-step="limit" hidden>
+    <h2 class="display">How long will you watch?</h2>
+    <p class="muted">Pick it now, before you start.</p>
+    <div class="chips" id="limitChips"></div>
+    <div class="actions"><button class="btn primary" type="button" id="limitGo">Watch for 10 minutes</button></div>
+  </section>
+
+  <section class="wrap p-step" data-step="going" hidden>
+    <h2 class="display" id="goingTitle">Enjoy your 10 minutes.</h2>
+    <p class="body-l">When you come back to Landscape, it'll ask how it went.</p>
+    <div class="actions"><button class="btn primary" type="button" data-close>Close</button></div>
+  </section>
+
+  <section class="wrap p-step" data-step="done" hidden>
+    <div class="done-sun" aria-hidden="true"></div>
+    <h2 class="display">Caught it.</h2>
+    <p class="body-l" id="doneText"></p>
+    <div class="actions"><button class="btn primary" type="button" data-close>Back to my day</button></div>
+  </section>
+</div>
+
+<!-- First run -->
+<div class="overlay onboard" id="onboard" role="dialog" aria-modal="true" aria-label="Welcome to Landscape" hidden>
+  <section class="wrap ob-step" data-ob="0">
+    <div class="ob-art">
+      <div class="turn" aria-hidden="true">
+        <svg class="scape" id="obScape"></svg>
+        <div class="turn-feed"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg></div>
+      </div>
+    </div>
+    <h2 class="display">Look up from the feed.</h2>
+    <p class="body-l">Vertical video is made for one person, and it never ends. Landscape helps you put it down when someone is right there with you.</p>
+  </section>
+  <section class="wrap ob-step" data-ob="1" hidden>
+    <div class="ob-art">
+      <div class="flipper" aria-hidden="true"><div class="flip-phone"><div class="face front"><i></i></div><div class="face back"><i></i></div></div><div class="flip-shadow"></div></div>
+    </div>
+    <h2 class="display">Flip it face-down.</h2>
+    <p class="body-l">Start phone-down time and turn your phone over. If you pick it up, Landscape asks whether it's for something or just the reach.</p>
+  </section>
+  <section class="wrap ob-step" data-ob="2" hidden>
+    <div class="ob-art">
+      <svg class="ob-breath" viewBox="0 0 300 170" aria-hidden="true">
+        <rect class="l-sky" width="300" height="170"/>
+        <g class="ob-sun"><circle class="l-sun" cx="150" cy="112" r="26"/></g>
+        <path class="l-h1" d="M0 122 L58 84 L104 112 L150 92 L214 128 L262 96 L300 112 V170 H0Z"/>
+        <path class="l-h2" d="M0 136 C60 118 110 120 160 132 S250 146 300 128 V170 H0Z"/>
+        <path class="l-h3" d="M0 152 C70 138 140 142 190 150 S270 160 300 146 V170 H0Z"/>
+      </svg>
+    </div>
+    <h2 class="display">Feel the pull? Pause first.</h2>
+    <p class="body-l">Open Landscape instead of the feed. Three slow breaths, one honest question, then you choose. It works best if this app sits where your video app used to be.</p>
+  </section>
+  <div class="wrap ob-foot">
+    <button class="link" type="button" id="obBack" hidden>Back</button>
+    <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+    <button class="btn primary" type="button" id="obNext">Next</button>
+  </div>
+</div>
+
+<!-- Settings -->
+<dialog class="sheet-dialog" id="settings" aria-labelledby="setTitle">
+  <div class="wrap">
+    <div class="dialog-head">
+      <h2 class="title" id="setTitle">Settings</h2>
+      <button class="link" type="button" id="closeSettings">Done</button>
+    </div>
+
+    <div class="set">
+      <label for="nameInput">Your name</label>
+      <input type="text" id="nameInput" maxlength="40" autocomplete="given-name" placeholder="Optional">
+      <p class="muted small">Used in your greeting. It stays on this phone.</p>
+    </div>
+
+    <div class="set">
+      <h3>Open Landscape to</h3>
+      <div class="seg" id="openSeg" role="group" aria-label="Open Landscape to">
+        <button type="button" data-open="home">Home</button>
+        <button type="button" data-open="pause">The pause</button>
+      </div>
+      <p class="muted small">Opening to the pause works best when this app sits where your video app used to be.</p>
+    </div>
+
+    <div class="set">
+      <h3>Appearance</h3>
+      <div class="seg" id="lookSeg" role="group" aria-label="Appearance">
+        <button type="button" data-look="sun">Follow the sun</button>
+        <button type="button" data-look="light">Light</button>
+        <button type="button" data-look="dark">Dark</button>
+      </div>
+    </div>
+
+    <div class="set">
+      <label class="switch-row" for="soundToggle"><span>Sounds<small class="muted">A soft chime when a session starts or a goal is reached</small></span><input type="checkbox" class="toggle" id="soundToggle"></label>
+      <label class="switch-row" for="hapticToggle" id="hapticRow"><span>Vibration<small class="muted">A short buzz at the same moments</small></span><input type="checkbox" class="toggle" id="hapticToggle"></label>
+    </div>
+
+    <div class="set" id="installSet">
+      <h3>Install on your phone</h3>
+      <p class="muted" id="installSetText"></p>
+      <button class="btn primary" type="button" id="installBtn2" hidden>Install</button>
+    </div>
+
+    <div class="set">
+      <h3>Your data</h3>
+      <p class="muted">Everything stays on this phone. There's no account, and nothing is sent anywhere.</p>
+      <div class="stack-btns">
+        <button class="btn ghost" type="button" id="exportBtn">Download a backup</button>
+        <button class="btn ghost" type="button" id="importBtn">Restore a backup</button>
+        <input type="file" id="importFile" accept="application/json,.json" hidden>
+        <button class="btn ghost" type="button" id="sampleBtn2">Load a sample week</button>
+        <button class="btn ghost danger" type="button" id="eraseBtn">Erase everything</button>
+      </div>
+    </div>
+
+    <div class="set">
+      <h3>Contact</h3>
+      <p class="muted">Questions, ideas or something not working? Get in touch:</p>
+      <div class="contact-row">
+        <a class="link" id="contactLink" href="mailto:namu.jain19@gmail.com?subject=Landscape%20feedback">namu.jain19@gmail.com</a>
+        <button class="link" type="button" id="copyEmail">Copy</button>
+      </div>
+    </div>
+    <p class="muted small version" id="version"></p>
+  </div>
+</dialog>
+
+<dialog class="card-dialog" id="ask"><div class="ask-in" id="askBody"></div></dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="app.js" defer></script>
+</body>
+</html>
