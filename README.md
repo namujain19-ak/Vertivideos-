@@ -17,15 +17,17 @@ Vertical video is portrait-shaped and made for one person. Landscape helps you p
 
 ## Try it on your phone
 
-A PWA has to be served over **HTTPS** to install and to read the motion sensor. Any static host works. Upload the whole folder (or the zip) as it is: there is no build step.
+A PWA has to be served over **HTTPS** to install and to read the motion sensor. The site is the `public/` folder, with no build step, so any static host works.
 
-**Cloudflare Drop (quickest, no account to start):** open cloudflare.com/drop and drop the zip or the `landscape` folder. You get a live preview URL that lasts one hour. Claim it with a free Cloudflare account to keep it.
+**Cloudflare from this repository (current setup):** `wrangler.jsonc` tells Cloudflare to serve `public/`. With the repository connected in the Cloudflare dashboard (Create app, then import from GitHub, keeping the default deploy command `npx wrangler deploy`), every push to `main` redeploys the site.
 
-**Netlify Drop:** open app.netlify.com/drop and drop the folder or the zip. Without signing in, the site is temporary and password-protected until you claim it by signing up.
+**Cloudflare Drop (quickest, no account to start):** open cloudflare.com/drop and drop a zip of the `public` folder. You get a live preview URL that lasts one hour. Claim it with a free Cloudflare account to keep it.
+
+**Netlify Drop:** open app.netlify.com/drop and drop the `public` folder or a zip of it. Without signing in, the site is temporary and password-protected until you claim it by signing up.
 
 **Cloudflare dashboard:** Workers & Pages, then Create application, then Get started, then Drag and drop your files.
 
-**GitHub Pages:** put the files in a repository, then Settings, then Pages, then deploy from the main branch. Relative paths mean it also works under `/your-repo/`.
+**GitHub Pages:** in a public repository, go to Settings, then Pages, and deploy from a branch. Relative paths mean it also works under `/your-repo/`.
 
 **Install it:**
 - **iPhone (Safari):** tap Share, then **Add to Home Screen**. The first time you start phone-down time, iOS asks for motion access. Tap Allow.
@@ -36,7 +38,7 @@ A PWA has to be served over **HTTPS** to install and to read the motion sensor. 
 ## Run it locally
 
 ```bash
-cd landscape
+cd public
 python3 -m http.server 8000
 # open http://localhost:8000
 ```
@@ -55,20 +57,21 @@ If motion isn't available (a desktop, motion access denied, or the in-chat previ
 
 | File | What it is |
 |---|---|
-| `index.html` | All the screens: Here, Journey, Learn, the session, the pause, first run, settings |
-| `styles.css` | Design tokens (sky colors for each time of day, type scale) and all styles |
-| `app.js` | Storage, the landscape drawing, the session state machine, the pause, stats |
-| `sw.js` | Service worker: caches the app so it works offline |
-| `manifest.webmanifest` | Name, icons, colors and home-screen shortcuts ("Feeling the pull", "Phone-down time") |
-| `fonts/jost-latin.woff2` | Jost (SIL Open Font License), self-hosted so it works offline |
-| `icons/` | App icons: regular, maskable for Android, Apple touch icon and SVG favicon |
+| `wrangler.jsonc` | Cloudflare config: serve the static files in `public/` |
+| `public/index.html` | All the screens: Here, Journey, Learn, the session, the pause, first run, settings |
+| `public/styles.css` | Design tokens (sky colors for each time of day, type scale) and all styles |
+| `public/app.js` | Storage, the landscape drawing, the session state machine, the pause, stats |
+| `public/sw.js` | Service worker: caches the app so it works offline |
+| `public/manifest.webmanifest` | Name, icons, colors and home-screen shortcuts ("Feeling the pull", "Phone-down time") |
+| `public/fonts/jost-latin.woff2` | Jost (SIL Open Font License), self-hosted so it works offline |
+| `public/icons/` | App icons: regular, maskable for Android, Apple touch icon and SVG favicon |
 
 ## Customizing
 
-- **Name and colors.** Rename "Landscape" in `index.html`, `manifest.webmanifest` and `app.js`. Sky and hill colors for each time of day are the `[data-phase=…]` blocks at the top of `styles.css`.
-- **Conversation prompts.** Edit `PROMPTS` in `app.js`. There are eight per person type.
-- **Times of day.** `phaseAt()` in `app.js` (and the copy in the small script in `index.html`'s head) set when dawn, day, dusk and night begin.
-- **After any change,** bump `VERSION` in `sw.js` (and `VERSION` in `app.js`). Installed copies then show "A new version of Landscape is ready" with an Update button.
+- **Name and colors.** Rename "Landscape" in `public/index.html`, `public/manifest.webmanifest` and `public/app.js`. Sky and hill colors for each time of day are the `[data-phase=…]` blocks at the top of `public/styles.css`.
+- **Conversation prompts.** Edit `PROMPTS` in `public/app.js`. There are eight per person type.
+- **Times of day.** `phaseAt()` in `public/app.js` (and the copy in the small script in `public/index.html`'s head) set when dawn, day, dusk and night begin.
+- **After any change,** bump `VERSION` in `public/sw.js` (and `VERSION` in `public/app.js`). Installed copies then show "A new version of Landscape is ready" with an Update button.
 
 ## Limits of a web app
 

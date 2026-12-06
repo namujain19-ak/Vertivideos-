@@ -1,0 +1,8 @@
+{
+  // Landscape is a static site: Cloudflare serves the files in ./public.
+  "name": "landscape",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./public"
+  }
+}
