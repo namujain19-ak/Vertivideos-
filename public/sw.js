@@ -1,12 +1,13 @@
-/* Landscape service worker: keeps the app working offline.
-   When you change any file, bump VERSION so phones pick up the new copy. */
-const VERSION = '1.1.0';
+/* Landscape service worker.
+   - Network first, cache as the offline fallback, so updates always arrive.
+   - Shows the time's-up reminder (sent as an empty push by the Landscape Worker). */
+const VERSION = '2.0.0';
 const CACHE = `landscape-${VERSION}`;
 const ASSETS = [
   './',
   './index.html',
-  './styles.css',
-  './app.js',
+  './main.css',
+  './main.js',
   './manifest.webmanifest',
   './fonts/jost-latin.woff2',
   './icons/favicon.svg',
@@ -15,10 +16,11 @@ const ASSETS = [
   './icons/icon-512.png',
   './icons/maskable-512.png',
   './icons/badge-96.png',
+  './icons/reminder-banner.png',
 ];
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)));
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', event => {
@@ -29,41 +31,31 @@ self.addEventListener('activate', event => {
   );
 });
 
-self.addEventListener('message', event => {
-  if (event.data === 'skipWaiting') self.skipWaiting();
-});
+async function networkFirst(request) {
+  const cache = await caches.open(CACHE);
+  try {
+    const res = await Promise.race([
+      fetch(request),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('slow network')), 4000)),
+    ]);
+    if (res && res.ok && res.type === 'basic') cache.put(request, res.clone());
+    return res;
+  } catch (e) {
+    const hit = (await cache.match(request)) || (request.mode === 'navigate' ? await cache.match('./index.html') : null);
+    if (hit) return hit;
+    throw e;
+  }
+}
 
 self.addEventListener('fetch', event => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return;
-  if (url.pathname.includes('/api/')) return;      // never cache the reminder service
-
-  // Pages: try the network first so updates arrive, fall back to the cached shell offline.
-  if (req.mode === 'navigate') {
-    event.respondWith(
-      fetch(req)
-        .then(res => {
-          if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put('./index.html', copy)); }
-          return res;
-        })
-        .catch(() => caches.match('./index.html'))
-    );
-    return;
-  }
-
-  // Everything else: cache first, then network (and keep a copy).
-  event.respondWith(
-    caches.match(req, { ignoreSearch: true }).then(hit => hit || fetch(req).then(res => {
-      if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
-      return res;
-    }))
-  );
+  if (url.origin !== self.location.origin || url.pathname.includes('/api/')) return;
+  event.respondWith(networkFirst(req));
 });
 
-/* Time's-up reminders: the Landscape Worker sends an empty push when a "watch on purpose" limit ends.
-   The text comes from a note the app saved when the limit was chosen. */
+/* The reminder */
 self.addEventListener('push', event => {
   event.waitUntil((async () => {
     let note = null;
@@ -73,13 +65,19 @@ self.addEventListener('push', event => {
       if (r) note = await r.json();
     } catch (e) { /* use the generic text */ }
     const mins = note && note.limitMin;
-    await self.registration.showNotification(mins ? `Your ${mins} minutes are up` : 'Your watch time is up', {
-      body: 'You chose this break. Ready to look up?',
+    await self.registration.showNotification("Time's up. Stop vertiphubbing?", {
+      body: mins ? `You said ${mins} ${mins === 1 ? 'minute' : 'minutes'}. Put the phone down and look up.` : 'Put the phone down and look up.',
       icon: 'icons/icon-192.png',
       badge: 'icons/badge-96.png',
-      tag: 'landscape-watch',
+      image: 'icons/reminder-banner.png',
+      tag: 'landscape-reminder',
       renotify: true,
-      vibrate: [90, 60, 90],
+      requireInteraction: true,
+      vibrate: [220, 120, 220, 120, 420],
+      actions: [
+        { action: 'stop', title: 'Stop it' },
+        { action: 'keep', title: 'I will not stop it' },
+      ],
       data: { url: './' },
     });
   })());
@@ -87,10 +85,15 @@ self.addEventListener('push', event => {
 
 self.addEventListener('notificationclick', event => {
   event.notification.close();
+  const to = event.action === 'stop' ? 'stop' : event.action === 'keep' ? 'keep-going' : 'times-up';
   event.waitUntil((async () => {
     const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     const app = wins.find(w => w.url.startsWith(self.registration.scope));
-    if (app) return app.focus();
-    return self.clients.openWindow('./');
+    if (app) {
+      await app.focus();
+      app.postMessage({ type: 'go', to });
+      return;
+    }
+    await self.clients.openWindow(`./#${to}`);
   })());
 });

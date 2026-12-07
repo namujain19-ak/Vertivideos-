@@ -1,6 +1,6 @@
 {
-  // Landscape: the static app in ./public, plus a small Worker (src/index.js)
-  // that sends a notification when a "watch on purpose" limit ends.
+  // Landscape: the static app in ./public, plus a small Worker (src/index.js) that sends
+  // time's-up reminders and gathers live world news.
   "name": "landscape",
   "main": "src/index.js",
   "compatibility_date": "2026-12-01",
@@ -11,11 +11,13 @@
   "durable_objects": {
     "bindings": [
       { "name": "NUDGE", "class_name": "Nudge" },
-      { "name": "KEYS", "class_name": "KeyStore" }
+      { "name": "KEYS", "class_name": "KeyStore" },
+      { "name": "NEWS", "class_name": "NewsDesk" }
     ]
   },
   "migrations": [
-    { "tag": "v1", "new_sqlite_classes": ["Nudge", "KeyStore"] }
+    { "tag": "v1", "new_sqlite_classes": ["Nudge", "KeyStore"] },
+    { "tag": "v2", "new_sqlite_classes": ["NewsDesk"] }
   ],
   "vars": {
     // Push services may use this address to contact the app's owner.
