@@ -1,0 +1,71 @@
+# Builds the Android app on every push to main and publishes it as a GitHub release.
+# The newest APK is always at:
+#   https://github.com/namujain19-ak/Vertivideos-/releases/latest/download/Landscape.apk
+name: Build the Android app
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write   # to create the release
+
+concurrency:
+  group: android-apk
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - uses: android-actions/setup-android@v4
+
+      - name: Build the APK
+        run: |
+          set -o pipefail
+          {
+            npm ci &&
+            npm run build &&
+            npx cap sync android &&
+            cd android &&
+            chmod +x gradlew &&
+            ./gradlew assembleRelease --no-daemon --stacktrace
+          } 2>&1 | tee build.log
+
+      # Puts the reason for a failed build into the run's annotations, so it can be read without the logs.
+      - name: Explain a failed build
+        if: failure()
+        run: |
+          [ -f build.log ] || exit 0
+          enc() { python3 -c 'import sys; s = sys.stdin.read()[:3500]; print(s.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A"))'; }
+          why=$(grep -n -A14 "What went wrong" build.log | head -60)
+          [ -n "$why" ] || why=$(grep -n -iE "error|failed|exception" build.log | head -40)
+          echo "::error title=What went wrong::$(printf '%s' "$why" | enc)"
+          echo "::error title=End of the build log::$(tail -n 45 build.log | enc)"
+
+      - name: Publish the APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk Landscape.apk
+          gh release create "v3.0.${{ github.run_number }}" Landscape.apk \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "Landscape 3.0.${{ github.run_number }}" \
+            --notes "Android app. On an Android phone, tap Landscape.apk below to download it, then open it to install. Built from ${GITHUB_SHA::7}." \
+            --latest

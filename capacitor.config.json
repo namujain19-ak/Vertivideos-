@@ -1,0 +1,18 @@
+{
+  "appId": "io.github.namujain19ak.landscape",
+  "appName": "Landscape",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#ffffff"
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_landscape",
+      "iconColor": "#E53935"
+    },
+    "SystemBars": {
+      "insetsHandling": "native",
+      "style": "DEFAULT"
+    }
+  }
+}

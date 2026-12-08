@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Landscape</string>
+    <string name="title_activity_main">Landscape</string>
+    <string name="package_name">io.github.namujain19ak.landscape</string>
+    <string name="custom_url_scheme">io.github.namujain19ak.landscape</string>
+</resources>
