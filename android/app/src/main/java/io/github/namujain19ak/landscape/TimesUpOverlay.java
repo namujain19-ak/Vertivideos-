@@ -1,7 +1,10 @@
 package io.github.namujain19ak.landscape;
 
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
+import android.graphics.Color;
 import android.graphics.PixelFormat;
 import android.hardware.display.DisplayManager;
 import android.media.AudioAttributes;
@@ -21,6 +24,7 @@ import android.view.View;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
 import android.widget.TextView;
+import androidx.core.content.ContextCompat;
 import androidx.core.view.ViewCompat;
 
 /**
@@ -28,11 +32,22 @@ import androidx.core.view.ViewCompat;
  * It needs the "Display over other apps" permission and stays until the user picks an answer:
  *   Stop it            -> opens the app's "Good choice" screen
  *   I will not stop it -> shows what vertiphubbing does, then "Okay, I'll stop" or "Close"
+ * The screen also dims when time's up. It stays dim after "Close" (they kept watching) and goes back
+ * to normal on "Stop it", when the phone is locked, or when Landscape is opened.
  */
 final class TimesUpOverlay {
 
+    /**
+     * How dark the dimming layer is. Android 12+ blocks taps through another app's overlay that is
+     * more than 80% opaque, so this stays below that: the video underneath still works, just dim.
+     */
+    private static final float DIM = 0.6f;
+
     private static View shown;
     private static WindowManager shownIn;
+    private static View dim;
+    private static WindowManager dimIn;
+    private static BroadcastReceiver screenOff;
 
     private TimesUpOverlay() {}
 
@@ -47,6 +62,7 @@ final class TimesUpOverlay {
         }
         Context ui = new ContextThemeWrapper(windowContext(app), android.R.style.Theme_Material_Light_NoActionBar);
         WindowManager windows = ui.getSystemService(WindowManager.class);
+        dimScreen(app, ui, windows); // first, so it sits under the pop-up and is already there after "Close"
         View root = LayoutInflater.from(ui).inflate(R.layout.overlay_times_up, null);
         bind(app, root, id, minutes);
 
@@ -62,6 +78,7 @@ final class TimesUpOverlay {
         try {
             windows.addView(root, params);
         } catch (RuntimeException e) {
+            undim(app);
             return false; // permission turned off a moment ago
         }
         shown = root;
@@ -111,6 +128,76 @@ final class TimesUpOverlay {
             // The app opens on "Time's up" next time instead.
         }
         hide();
+        undim(app); // they're stopping: brightness back to normal
+    }
+
+    /** Fades in a black, touch-through layer over the whole screen. */
+    private static void dimScreen(Context app, Context ui, WindowManager windows) {
+        if (dim != null) {
+            return;
+        }
+        View layer = new View(ui);
+        layer.setBackgroundColor(Color.BLACK);
+        layer.setAlpha(0f);
+        WindowManager.LayoutParams params = new WindowManager.LayoutParams(
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE |
+                WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE |
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN |
+                WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+            PixelFormat.TRANSLUCENT
+        );
+        params.alpha = DIM; // the window's own alpha is what Android checks before letting taps through
+        params.gravity = Gravity.TOP | Gravity.START;
+        params.setTitle("Landscape: dim");
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            params.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            params.setFitInsetsTypes(0); // reach behind the status and navigation bars too
+        }
+        try {
+            windows.addView(layer, params);
+        } catch (RuntimeException e) {
+            return;
+        }
+        layer.animate().alpha(1f).setDuration(1500).start();
+        dim = layer;
+        dimIn = windows;
+        // Locking the phone counts as putting it down: brightness back to normal once the pop-up is answered.
+        screenOff = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context context, Intent intent) {
+                if (shown == null) {
+                    undim(context.getApplicationContext());
+                }
+            }
+        };
+        ContextCompat.registerReceiver(app, screenOff, new IntentFilter(Intent.ACTION_SCREEN_OFF), ContextCompat.RECEIVER_NOT_EXPORTED);
+    }
+
+    /** Removes the dimming layer, if there is one. */
+    static void undim(Context app) {
+        if (screenOff != null) {
+            try {
+                app.getApplicationContext().unregisterReceiver(screenOff);
+            } catch (IllegalArgumentException e) {
+                // not registered
+            }
+            screenOff = null;
+        }
+        if (dim == null) {
+            return;
+        }
+        try {
+            dimIn.removeView(dim);
+        } catch (RuntimeException e) {
+            // already gone
+        }
+        dim = null;
+        dimIn = null;
     }
 
     /** Vibrates, plays the notification sound and pauses whatever video or music is playing. */

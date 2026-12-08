@@ -130,6 +130,15 @@
                     android:textSize="21sp" />
 
                 <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:fontFamily="@font/jost"
+                    android:text="@string/overlay_dim_note"
+                    android:textColor="#B9B4AD"
+                    android:textSize="16sp" />
+
+                <TextView
                     android:id="@+id/overlay_ok_stop"
                     android:layout_width="match_parent"
                     android:layout_height="60dp"

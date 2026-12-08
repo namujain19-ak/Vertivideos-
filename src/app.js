@@ -263,7 +263,7 @@ function renderSet() {
   if (!r) { history.replaceState(null, '', '#home'); render(); return; }
   $('#setTitle').textContent = `Reminder set for ${hhmm(r.at)}`;
   $('#setDefine').textContent = r.mode === 'overlay'
-    ? "Go ahead. When time's up, Landscape will cover the screen, even in the middle of a video."
+    ? "Go ahead. When time's up, Landscape will cover the screen and dim it, even in the middle of a video."
     : "Go ahead. When time's up, a reminder will pop up over whatever you're watching.";
   $('#setNote').textContent = db.lateWarning ? NOTE.late : '';
 }

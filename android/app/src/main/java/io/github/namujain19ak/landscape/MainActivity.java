@@ -12,4 +12,11 @@ public class MainActivity extends BridgeActivity {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
     }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        // Opening Landscape brings the brightness back if the screen was dimmed after "Close".
+        TimesUpOverlay.undim(this);
+    }
 }

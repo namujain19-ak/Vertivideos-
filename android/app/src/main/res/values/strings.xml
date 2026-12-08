@@ -17,6 +17,7 @@
     <string name="overlay_sad_text">Vertiphubbing means choosing a stranger\'s 30-second video over the person right beside you. They notice. Little by little they stop sharing small things, because last time you didn\'t look up. The video will be forgotten in a minute. The moment you missed with them won\'t come back.</string>
     <string name="overlay_ok_stop">Okay, I\'ll stop</string>
     <string name="overlay_close_link"><u>Close</u></string>
+    <string name="overlay_dim_note">If you keep watching, the screen stays dim until you lock the phone.</string>
 
     <!-- Used only if "Display over other apps" was turned off after the reminder was set -->
     <string name="channel_name">Time\'s up</string>

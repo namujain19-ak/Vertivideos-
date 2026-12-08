@@ -9,8 +9,8 @@ Landscape is an Android app with one question: **About to vertiphub?**
 1. A big red button asks **About to vertiphub?** with **Yes** and **No**.
 2. **No** says "Good. Enjoy the moment."
 3. **Yes** asks how long you'll watch (1 minute to 3 hours) and sets a reminder.
-4. When the time is up, **Time's up** covers the whole screen, on top of YouTube, Instagram or whatever app you're in. It vibrates, plays the notification sound and pauses the video behind it. It stays until you pick **Stop it** or **I will not stop it**.
-5. **I will not stop it** shows, right there, a short paragraph about what vertiphubbing does to the people beside you, with **Okay, I'll stop** and **Close** (back to the video).
+4. When the time is up, **Time's up** covers the whole screen, on top of YouTube, Instagram or whatever app you're in, and the screen dims. It vibrates, plays the notification sound and pauses the video behind it. It stays until you pick **Stop it** or **I will not stop it**.
+5. **I will not stop it** shows, right there, a short paragraph about what vertiphubbing does to the people beside you, with **Okay, I'll stop** and **Close** (back to the video). After **Close** the screen stays dim until you lock the phone or open Landscape.
 6. **Stop it** opens the app on "Good choice. Put the phone down." If you're on your own, it shows **See what's happening**: about 20 of the newest world stories, ending with "You're up to date", and **Learn one thing**, Wikipedia's featured article of the day.
 
 Contact: namu.jain19@gmail.com
@@ -30,6 +30,7 @@ A newer APK installs over the old one; there's no need to uninstall first.
 - The app sets an exact alarm (`AlarmManager.setExactAndAllowWhileIdle`). It declares `USE_EXACT_ALARM`, which Android 13 and later grant at install, so it rings at the minute you picked. If exact alarms are turned off for the app, it still rings, possibly a minute or two late, and the app says so.
 - When it rings, `TimesUpReceiver` draws `TimesUpOverlay`: a full-screen window of type `TYPE_APPLICATION_OVERLAY`, which needs the **Display over other apps** permission (`SYSTEM_ALERT_WINDOW`). It vibrates, plays the default notification sound (silent when the phone is on silent) and, if something is playing, sends a media "pause".
 - **Stop it** and **Okay, I'll stop** open the app on the matching screen, even if it was closed. **Close** removes the pop-up and leaves you where you were; the app then doesn't ask again.
+- The dimming is a second overlay window: plain black with a window alpha of 0.6, not touchable and not focusable, so taps still reach the app underneath. (Android 12 and later block taps through another app's overlay that's more than 80% opaque.) It fades in under the pop-up, stays after **Close**, and is removed on **Stop it** or **Okay, I'll stop**, when the screen turns off after the pop-up is answered, or when Landscape is opened.
 - If the permission is off when the alarm rings, the reminder falls back to a high-priority notification with the same two buttons, and the app asks "Time's up" the next time it's opened.
 - On the permission screen, **Use a notification instead** sets the reminder as a heads-up notification (the **Time's up** channel) instead of the full-screen pop-up.
 
