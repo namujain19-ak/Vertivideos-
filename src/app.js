@@ -1,19 +1,22 @@
 /* Landscape for Android: "About to vertiphub?"
-   Yes -> pick minutes -> at that minute a notification pops up over whatever app is open,
-   with two buttons: Stop it / I will not stop it.
-   Everything runs on the phone: the reminder is a local notification scheduled with an exact alarm,
-   and the news and the Wikipedia card are fetched straight from their sites (see news.js). */
-import { Capacitor, SystemBars, SystemBarsStyle, SystemBarType } from '@capacitor/core';
+   Yes -> pick minutes -> at that minute a full-screen "Time's up" pop-up covers whatever app is open,
+   with Stop it / I will not stop it. It's drawn natively (android/.../TimesUpOverlay.java) and needs
+   "Display over other apps", which the "allow" screen walks the user through once. Without it, the
+   reminder is a heads-up notification with the same two buttons.
+   Everything runs on the phone: the alarm is exact, and the news and the Wikipedia card are fetched
+   straight from their sites (see news.js). */
+import { Capacitor, registerPlugin, SystemBars, SystemBarsStyle, SystemBarType } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { Browser } from '@capacitor/browser';
 import { news, cachedNews, learn } from './news.js';
 
 const KEY = 'landscape.v3';
 const MIN = 60000;
-const SCREENS = ['home', 'watch', 'set', 'times-up', 'keep-going', 'stop', 'no'];
+const SCREENS = ['home', 'watch', 'allow', 'set', 'times-up', 'keep-going', 'stop', 'no'];
 const CHANNEL = 'times-up';      // notification channel: high importance, so it pops up over other apps
 const ACTIONS = 'times-up';      // action set: Stop it / I will not stop it
 const native = Capacitor.isNativePlatform();
+const Overlay = registerPlugin('Overlay');   // the app's own native plugin (OverlayPlugin.java)
 
 /* ---------- helpers ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -74,6 +77,7 @@ function render() {
   if ((name === 'stop' || name === 'keep-going') && due()) finish();
   if (name === 'home') renderHome();
   if (name === 'watch') renderWatch();
+  if (name === 'allow') renderAllow();
   if (name === 'set') renderSet();
   if (name === 'times-up') renderTimesUp();
   if (name === 'stop') renderStop();
@@ -92,11 +96,19 @@ function renderHome() {
   if (pending) { $('#countAt').textContent = `at ${hhmm(r.at)}`; paintCount(); }
 }
 function paintCount() { const r = reminder(); if (r) $('#countdown').textContent = clock(r.at - Date.now()); }
+/** Stops a reminder's alarm, whichever kind it is. */
+async function cancelAlarm(r) {
+  if (!r || !native) return;
+  try {
+    if (r.mode === 'overlay') await Overlay.cancel();
+    else if (r.nid) await LocalNotifications.cancel({ notifications: [{ id: r.nid }] });
+  } catch (e) { /* already rang */ }
+}
 async function cancelReminder() {
   const r = reminder();
   finish();
   renderHome();
-  if (r && r.nid && native) { try { await LocalNotifications.cancel({ notifications: [{ id: r.nid }] }); } catch (e) { /* already rang */ } }
+  await cancelAlarm(r);
 }
 
 /* Minutes */
@@ -111,23 +123,18 @@ function setMinutes(value, fromTyping) {
   $('#remindBtn').textContent = `Remind me in ${plural(minutes, 'minute', 'minutes')}`;
 }
 const NOTE = {
-  ask: 'Your phone will ask to allow notifications. Tap Allow, so the reminder can reach you.',
   denied: "Notifications are off for Landscape, so the reminder can't reach you. Turn them on in your phone's Settings, under Apps, then Landscape, then Notifications. Then try again.",
   late: 'Your phone may deliver it a minute or two late, because exact alarms are turned off for Landscape in Settings.',
   error: "Couldn't set the reminder. Try again.",
   web: 'Reminders work in the Landscape app for Android.',
+  notYet: "It isn't on yet. In the list, tap Landscape, then turn on Allow display over other apps. If Android says it's a restricted setting, use App info first.",
+  afterInfo: 'Now tap Open settings and turn it on.',
 };
 function note(text, warn) { const n = $('#watchNote'); n.className = warn ? 'note warn' : 'note'; n.textContent = text; }
-async function renderWatch() {
+function allowNote(text, warn) { const n = $('#allowNote'); n.className = warn ? 'note warn' : 'note'; n.textContent = text; }
+function renderWatch() {
   setMinutes(db.lastMinutes || 10);
-  note('');
-  if (!native) { note(NOTE.web, true); return; }
-  try {
-    const p = await LocalNotifications.checkPermissions();
-    if (current() !== 'watch') return;
-    if (p.display === 'denied') note(NOTE.denied, true);
-    else if (p.display !== 'granted') note(NOTE.ask);
-  } catch (e) { /* the button still works */ }
+  note(native ? '' : NOTE.web, !native);
 }
 
 let setupDone = null;
@@ -161,39 +168,92 @@ function notice(id, mins, at) {
     extra: { minutes: mins },
   };
 }
-async function schedule(mins) {
-  if (!native) return 'web';
+const newId = () => 1 + Math.floor(Math.random() * 2000000000);
+/** The full-screen pop-up: an exact alarm that covers the screen over any app. */
+async function scheduleOverlay(mins) {
+  try {
+    await cancelAlarm(reminder());
+    const nid = newId(), at = Date.now() + mins * MIN;
+    const res = await Overlay.schedule({ id: nid, at, minutes: mins });
+    db.reminder = { nid, minutes: mins, at, mode: 'overlay' };
+    save();
+    return res && res.exact === false ? 'late' : 'ok';
+  } catch (e) { return 'error'; }
+}
+/** The fallback: a heads-up notification with Stop it / I will not stop it. */
+async function scheduleNotification(mins) {
   try {
     let p = await LocalNotifications.checkPermissions();
     if (p.display !== 'granted') p = await LocalNotifications.requestPermissions();   // still inside the tap
     if (p.display !== 'granted') return 'denied';
     await setup();
-    const old = reminder();
-    if (old && old.nid) { try { await LocalNotifications.cancel({ notifications: [{ id: old.nid }] }); } catch (e) { /* gone */ } }
-    const nid = 1 + Math.floor(Math.random() * 2000000000);
-    const at = Date.now() + mins * MIN;
+    await cancelAlarm(reminder());
+    const nid = newId(), at = Date.now() + mins * MIN;
     const res = await LocalNotifications.schedule({ notifications: [notice(nid, mins, at)] });
-    db.reminder = { nid, minutes: mins, at };
+    db.reminder = { nid, minutes: mins, at, mode: 'notification' };
     save();
     return res && res.warning ? 'late' : 'ok';
   } catch (e) {
     return e && e.code === 'OS-PLUG-LNOT-0005' ? 'denied' : 'error';
   }
 }
+async function overlayAllowed() {
+  try { return !!(await Overlay.status()).allowed; } catch (e) { return null; }   // null: no overlay plugin
+}
+let busy = false;
 async function remind() {
   setMinutes($('#minutesInput').value);
   db.lastMinutes = minutes;
   save();
+  if (!native) { note(NOTE.web, true); return; }
+  if (busy) return;
+  busy = true;
   const btn = $('#remindBtn'), label = btn.textContent;
   btn.disabled = true;
   btn.textContent = 'Setting your reminder…';
-  const result = await schedule(minutes);
+  const allowed = await overlayAllowed();
+  let result = 'allow';
+  if (allowed) result = await scheduleOverlay(minutes);
+  else if (allowed === null) result = await scheduleNotification(minutes);
   btn.disabled = false;
   btn.textContent = label;
-  if (result === 'ok' || result === 'late') {
-    db.lateWarning = result === 'late';
-    go('set');
-  } else note(NOTE[result] || NOTE.error, true);
+  busy = false;
+  if (result === 'allow') { pendingMinutes = minutes; go('allow'); }
+  else if (result === 'ok' || result === 'late') showSet(result, false);
+  else note(NOTE[result] || NOTE.error, true);
+}
+function showSet(result, replace) {
+  db.lateWarning = result === 'late';
+  if (replace) { history.replaceState(null, '', '#set'); render(); }
+  else go('set');
+}
+
+/* Allow: one-time permission to pop up over other apps */
+let pendingMinutes = 0;
+function renderAllow() { allowNote(''); }
+async function openOverlaySettings(which) {
+  let st = null;
+  try { st = which === 'info' ? await Overlay.openAppInfo() : await Overlay.openSettings(); } catch (e) { /* checked below */ }
+  await afterAllow(st, which === 'info' ? NOTE.afterInfo : NOTE.notYet);
+}
+/** Back from Settings: start the reminder if the permission is on now, otherwise say what's missing. */
+async function afterAllow(st, missing) {
+  if (current() !== 'allow' || busy) return;
+  if (!st) { try { st = await Overlay.status(); } catch (e) { return; } }
+  if (!st.allowed) { if (missing) allowNote(missing, true); return; }
+  busy = true;
+  const result = await scheduleOverlay(pendingMinutes || db.lastMinutes || 10);
+  busy = false;
+  if (result === 'ok' || result === 'late') showSet(result, true);
+  else allowNote(NOTE.error, true);
+}
+async function useNotification() {
+  if (busy) return;
+  busy = true;
+  const result = await scheduleNotification(pendingMinutes || db.lastMinutes || 10);
+  busy = false;
+  if (result === 'ok' || result === 'late') showSet(result, true);
+  else allowNote(NOTE[result] || NOTE.error, true);
 }
 
 /* Set, time's up */
@@ -202,6 +262,9 @@ function renderSet() {
   // Reached with Back after the reminder was answered or cancelled: there's nothing set any more.
   if (!r) { history.replaceState(null, '', '#home'); render(); return; }
   $('#setTitle').textContent = `Reminder set for ${hhmm(r.at)}`;
+  $('#setDefine').textContent = r.mode === 'overlay'
+    ? "Go ahead. When time's up, Landscape will cover the screen, even in the middle of a video."
+    : "Go ahead. When time's up, a reminder will pop up over whatever you're watching.";
   $('#setNote').textContent = db.lateWarning ? NOTE.late : '';
 }
 function renderTimesUp() {
@@ -274,10 +337,35 @@ function answer(which) {
   if (current() !== 'home') history.replaceState(null, '', '#home');
   go(to);
 }
+/** The overlay already reached the user (they answered it, or closed it to keep watching): nothing left to ask. */
+async function syncOverlay(fallback) {
+  const r = reminder();
+  if (!r || r.mode !== 'overlay' || !native) return;
+  let st;
+  try { st = await Overlay.status(); } catch (e) { return; }
+  const now = reminder();
+  if (!now || now.nid !== r.nid) return;
+  if (st.shownId === r.nid) {
+    finish();
+    if (current() === 'home') renderHome();
+    else if (['set', 'times-up'].includes(current())) go('home');
+  } else if (fallback && due() && ['home', 'watch', 'set'].includes(current())) {
+    go('times-up');   // the pop-up couldn't be drawn: ask here instead
+  }
+}
+let lastSync = 0;
 function tick() {
-  const name = current();
-  if (due() && (name === 'home' || name === 'watch' || name === 'set')) { go('times-up'); return; }
-  if (name === 'home' && reminder()) paintCount();
+  const name = current(), r = reminder();
+  if (due() && (name === 'home' || name === 'watch' || name === 'set')) {
+    if (r.mode === 'overlay' && native) {
+      // The pop-up is covering the screen right now; check in every few seconds.
+      if (Date.now() - lastSync > 3000) { lastSync = Date.now(); syncOverlay(Date.now() - r.at > 15000); }
+      return;
+    }
+    go('times-up');
+    return;
+  }
+  if (name === 'home' && r) paintCount();
 }
 document.addEventListener('click', e => {
   // Articles open in an in-app browser tab; Back returns here.
@@ -299,6 +387,9 @@ document.addEventListener('click', e => {
     case 'minusBtn': setMinutes(minutes <= 5 ? 1 : minutes - 5); break;
     case 'plusBtn': setMinutes(minutes === 1 ? 5 : minutes + 5); break;
     case 'remindBtn': remind(); break;
+    case 'openOverlaySettings': openOverlaySettings('settings'); break;
+    case 'openAppInfo': openOverlaySettings('info'); break;
+    case 'useNotification': useNotification(); break;
     default: break;
   }
 });
@@ -308,12 +399,20 @@ $('#minutesInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e
 addEventListener('hashchange', render);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
+  if (current() === 'allow') afterAllow(null, '');   // came back from Settings another way
+  syncOverlay(true);
   tick();
   if (current() === 'stop') loadNews(false);
 });
 
 if (native) {
-  // The reminder's buttons open the app here, even when it was closed.
+  // The pop-up's buttons (and its fallback notification) open the app here, even when it was closed.
+  quiet(Overlay.addListener('answer', e => {
+    const a = e && e.answer;
+    if (a === 'stop' || a === 'keep') answer(a);
+    else go('times-up');
+  }));
+  // Same for the notification reminder's buttons.
   quiet(LocalNotifications.addListener('localNotificationActionPerformed', e => {
     const id = e && e.actionId;
     if (id === 'stop' || id === 'keep') answer(id);
@@ -324,6 +423,11 @@ if (native) {
   quiet(setup());
 }
 
-if (due() && !['times-up', 'stop', 'keep-going'].includes(current())) history.replaceState(null, '', '#times-up');
+{
+  const r = reminder();
+  // A notification reminder that rang while the app was closed: ask now. (The pop-up kind is checked by syncOverlay.)
+  if (due() && r.mode !== 'overlay' && !['times-up', 'stop', 'keep-going'].includes(current())) history.replaceState(null, '', '#times-up');
+}
 render();
+syncOverlay(true);
 setInterval(tick, 1000);

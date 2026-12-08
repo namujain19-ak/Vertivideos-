@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The big red button: a soft red ring around a lit red disc, like the app's home screen. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="oval">
+            <solid android:color="#24E53935" />
+        </shape>
+    </item>
+    <item
+        android:bottom="12dp"
+        android:left="12dp"
+        android:right="12dp"
+        android:top="12dp">
+        <shape android:shape="oval">
+            <gradient
+                android:centerColor="#E53935"
+                android:centerX="0.34"
+                android:centerY="0.28"
+                android:endColor="#B3261E"
+                android:gradientRadius="85%"
+                android:startColor="#FF7B6E"
+                android:type="radial" />
+        </shape>
+    </item>
+</layer-list>

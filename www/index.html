@@ -63,12 +63,30 @@
   </div>
 </section>
 
+<!-- One-time permission: pop up over other apps -->
+<section class="screen" data-screen="allow" hidden>
+  <header class="bar"><button class="back" type="button" data-go="watch">Back</button></header>
+  <div class="column allow">
+    <h1 class="title">Let the reminder cover the screen</h1>
+    <p class="body">When time's up, Landscape pops up over YouTube, Instagram or whatever you're watching. Android needs your OK for that, once.</p>
+    <ol class="steps">
+      <li>Tap <strong>Open settings</strong>.</li>
+      <li>Tap <strong>Landscape</strong> in the list, then turn on <strong>Allow display over other apps</strong>.</li>
+      <li>Come back here. The reminder starts by itself.</li>
+    </ol>
+    <button class="btn red wide" type="button" id="openOverlaySettings">Open settings</button>
+    <p class="note" id="allowNote" role="status"></p>
+    <p class="help">If Android says it's a restricted setting, tap <button class="link inline" type="button" id="openAppInfo">App info</button>, then ⋮ in the top corner, then <strong>Allow restricted settings</strong>. Then tap Open settings again.</p>
+    <button class="link" type="button" id="useNotification">Use a notification instead</button>
+  </div>
+</section>
+
 <!-- Reminder is set -->
 <section class="screen" data-screen="set" hidden>
   <div class="center">
     <div class="check" aria-hidden="true"></div>
     <h1 class="title" id="setTitle">Reminder set for 4:58 PM</h1>
-    <p class="define">Go ahead. When time's up, a reminder will pop up over whatever you're watching.</p>
+    <p class="define" id="setDefine">Go ahead. When time's up, Landscape will cover the screen, even in the middle of a video.</p>
     <p class="note" id="setNote" role="status"></p>
     <button class="btn red wide" type="button" data-go="home">Okay</button>
   </div>

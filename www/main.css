@@ -134,3 +134,16 @@ a { color: inherit; text-underline-offset: 3px; }
 .learn-more { font-weight: 500; text-decoration: underline; text-underline-offset: 4px; }
 .credit { font-size: var(--t4); color: var(--ink-2); }
 .column .btn.wide { justify-self: center; margin-top: 8px; }
+
+/* Allow: one-time permission */
+.allow { padding-top: 12px; }
+.allow .btn.wide { justify-self: center; margin-top: 6px; }
+.allow > .link { justify-self: center; }
+.steps { margin: 0; padding-left: 1.4em; display: grid; gap: 10px; }
+.steps li { padding-left: 4px; }
+.steps li::marker { font-weight: 600; color: var(--red); }
+.allow .note { justify-self: center; text-align: center; }
+.allow .note.warn { text-align: left; }
+.help { font-size: var(--t4); color: var(--ink-2); text-wrap: pretty; }
+.help strong { color: var(--ink); font-weight: 500; }
+.link.inline { min-height: 0; display: inline; font-size: inherit; color: var(--ink); }

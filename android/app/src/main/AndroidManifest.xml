@@ -24,6 +24,11 @@
 
         </activity>
 
+        <!-- Rings when the minutes are up and covers the screen with the "Time's up" pop-up -->
+        <receiver
+            android:name=".TimesUpReceiver"
+            android:exported="false" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -43,4 +48,7 @@
          Android 13+ grants this one at install, so there is no settings screen to visit.
          (The notifications plugin adds POST_NOTIFICATIONS and SCHEDULE_EXACT_ALARM itself.) -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <!-- The full-screen pop-up over other apps ("Display over other apps"; the user turns it on once) -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.VIBRATE" />
 </manifest>

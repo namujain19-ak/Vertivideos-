@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The full-screen "Time's up" pop-up drawn over other apps. Mirrors the app's own Time's up screen. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/overlay_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/overlay_bg"
+    android:clickable="true"
+    android:focusable="true">
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:fillViewport="true">
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <!-- Time's up -->
+            <LinearLayout
+                android:id="@+id/overlay_times_up"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:gravity="center_horizontal"
+                android:orientation="vertical"
+                android:paddingStart="24dp"
+                android:paddingTop="40dp"
+                android:paddingEnd="24dp"
+                android:paddingBottom="40dp">
+
+                <TextView
+                    android:id="@+id/overlay_circle"
+                    android:layout_width="272dp"
+                    android:layout_height="272dp"
+                    android:background="@drawable/overlay_circle"
+                    android:fontFamily="@font/jost"
+                    android:fontVariationSettings="'wght' 600"
+                    android:gravity="center"
+                    android:padding="44dp"
+                    android:text="@string/overlay_times_up"
+                    android:textColor="#FFFFFF"
+                    android:textSize="44sp" />
+
+                <TextView
+                    android:id="@+id/overlay_said"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="28dp"
+                    android:fontFamily="@font/jost"
+                    android:gravity="center"
+                    android:text="@string/overlay_said_one"
+                    android:textColor="@color/overlay_ink2"
+                    android:textSize="19sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/jost"
+                    android:gravity="center"
+                    android:text="@string/overlay_look_up"
+                    android:textColor="@color/overlay_ink2"
+                    android:textSize="19sp" />
+
+                <TextView
+                    android:id="@+id/overlay_stop"
+                    android:layout_width="match_parent"
+                    android:layout_height="60dp"
+                    android:layout_marginTop="36dp"
+                    android:background="@drawable/overlay_pill_red"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="@font/jost"
+                    android:fontVariationSettings="'wght' 500"
+                    android:gravity="center"
+                    android:text="@string/overlay_stop"
+                    android:textColor="#FFFFFF"
+                    android:textSize="22sp" />
+
+                <TextView
+                    android:id="@+id/overlay_keep"
+                    android:layout_width="wrap_content"
+                    android:layout_height="56dp"
+                    android:layout_marginTop="8dp"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="@font/jost"
+                    android:fontVariationSettings="'wght' 500"
+                    android:gravity="center"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:text="@string/overlay_keep_link"
+                    android:textColor="@color/overlay_ink2"
+                    android:textSize="18sp" />
+            </LinearLayout>
+
+            <!-- I will not stop it: what vertiphubbing does -->
+            <LinearLayout
+                android:id="@+id/overlay_sad"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:orientation="vertical"
+                android:paddingStart="28dp"
+                android:paddingTop="40dp"
+                android:paddingEnd="28dp"
+                android:paddingBottom="40dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/overlay_sad_title"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/jost"
+                    android:fontVariationSettings="'wght' 500"
+                    android:text="@string/overlay_sad_title"
+                    android:textColor="#ECE9E4"
+                    android:textSize="34sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                    android:fontFamily="@font/jost"
+                    android:lineSpacingMultiplier="1.3"
+                    android:text="@string/overlay_sad_text"
+                    android:textColor="#D6D2CC"
+                    android:textSize="21sp" />
+
+                <TextView
+                    android:id="@+id/overlay_ok_stop"
+                    android:layout_width="match_parent"
+                    android:layout_height="60dp"
+                    android:layout_marginTop="32dp"
+                    android:background="@drawable/overlay_pill_light"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="@font/jost"
+                    android:fontVariationSettings="'wght' 500"
+                    android:gravity="center"
+                    android:text="@string/overlay_ok_stop"
+                    android:textColor="#1F232A"
+                    android:textSize="22sp" />
+
+                <TextView
+                    android:id="@+id/overlay_close"
+                    android:layout_width="wrap_content"
+                    android:layout_height="56dp"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="8dp"
+                    android:background="?android:attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="@font/jost"
+                    android:fontVariationSettings="'wght' 500"
+                    android:gravity="center"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:text="@string/overlay_close_link"
+                    android:textColor="#B9B4AD"
+                    android:textSize="18sp" />
+            </LinearLayout>
+        </FrameLayout>
+    </ScrollView>
+</FrameLayout>

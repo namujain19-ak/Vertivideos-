@@ -4,4 +4,21 @@
     <string name="title_activity_main">Landscape</string>
     <string name="package_name">io.github.namujain19ak.landscape</string>
     <string name="custom_url_scheme">io.github.namujain19ak.landscape</string>
+
+    <!-- The full-screen "Time's up" pop-up -->
+    <string name="overlay_times_up">Time\'s up</string>
+    <string name="overlay_said_one">You said 1 minute.</string>
+    <string name="overlay_said_many">You said %1$d minutes.</string>
+    <string name="overlay_look_up">Put the phone down and look up.</string>
+    <string name="overlay_stop">Stop it</string>
+    <string name="overlay_keep">I will not stop it</string>
+    <string name="overlay_keep_link"><u>I will not stop it</u></string>
+    <string name="overlay_sad_title">What vertiphubbing does</string>
+    <string name="overlay_sad_text">Vertiphubbing means choosing a stranger\'s 30-second video over the person right beside you. They notice. Little by little they stop sharing small things, because last time you didn\'t look up. The video will be forgotten in a minute. The moment you missed with them won\'t come back.</string>
+    <string name="overlay_ok_stop">Okay, I\'ll stop</string>
+    <string name="overlay_close_link"><u>Close</u></string>
+
+    <!-- Used only if "Display over other apps" was turned off after the reminder was set -->
+    <string name="channel_name">Time\'s up</string>
+    <string name="notif_title">Time\'s up. Stop vertiphubbing?</string>
 </resources>
